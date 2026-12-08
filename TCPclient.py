@@ -76,7 +76,9 @@ def send_message(sock, seq, text):
     for attempt in range(1, SEND_RETRIES + 1):
         try:
             send_frame(sock, frame)
-            reply = decrypt(recv_frame(sock))
+            blob = recv_frame(sock)
+            print(f"  received ciphertext: {blob.hex()[:64]}...")
+            reply = decrypt(blob)
             if reply.get("status") == "ACK" and reply.get("ack_seq") == seq:
                 print(f"  ACK (decrypted): {reply['text']}")
                 return True
