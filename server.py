@@ -9,6 +9,7 @@ AAT1 - Secure multi-client TCP server
 Frame format on the wire:  | 4-byte length | 12-byte nonce | ciphertext + 16-byte GCM tag |
 """
 import hashlib, json, os, socket, struct, threading, time, sys
+from collections import deque
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
@@ -23,13 +24,16 @@ KEY = hashlib.pbkdf2_hmac("sha256", PASSPHRASE.encode(), b"aat1-salt", 200_000, 
 aes = AESGCM(KEY)
 slots = threading.BoundedSemaphore(MAX_CLIENTS)
 print_lock = threading.Lock()
+log_lines = deque(maxlen=500)   # last log lines (also read by the optional Streamlit demo app.py)
 input_lock = threading.Lock()
 MANUAL = "--manual" in sys.argv   # operator types the reply to each client (python server.py --manual)
 
 
 def log(msg):
+    line = f"[{time.strftime('%H:%M:%S')}] {msg}"
+    log_lines.append(line)
     with print_lock:
-        print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
+        print(line, flush=True)
 
 
 def encrypt(obj: dict) -> bytes:
