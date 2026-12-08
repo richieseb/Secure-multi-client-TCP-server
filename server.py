@@ -23,6 +23,8 @@ KEY = hashlib.pbkdf2_hmac("sha256", PASSPHRASE.encode(), b"aat1-salt", 200_000, 
 aes = AESGCM(KEY)
 slots = threading.BoundedSemaphore(MAX_CLIENTS)
 print_lock = threading.Lock()
+input_lock = threading.Lock()
+MANUAL = "--manual" in sys.argv   # operator types the reply to each client (python server.py --manual)
 
 
 def log(msg):
@@ -86,8 +88,13 @@ def handle_client(conn, addr):
 
             log(f"[<] {tag} seq={seq} decrypted message: {text!r}")
             last_seq = seq
-            last_ack = encrypt({"status": "ACK", "ack_seq": seq,
-                                "text": f"Server received: {text!r} ({len(text)} chars)"})
+            reply_text = f"Server received: {text!r} ({len(text)} chars)"
+            if MANUAL:                                           # let the server operator type the reply
+                with input_lock:
+                    reply_text = input(f"Reply to {tag} (Enter = default ACK): ") or reply_text
+            last_ack = encrypt({"status": "ACK", "ack_seq": seq, "text": reply_text})
+            log(f"[>] {tag} ACK plaintext  : {reply_text!r}")
+            log(f"[>] {tag} ACK ciphertext : {last_ack.hex()[:64]}...")
             send_frame(conn, last_ack)
             log(f"[>] {tag} encrypted ACK sent for seq={seq}")
     except socket.timeout:
