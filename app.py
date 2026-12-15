@@ -1,7 +1,9 @@
 """
-Optional local demo UI for AAT1  ->  run with:  streamlit run app.py
+AAT1 - Secure TCP client-server demo UI  ->  run locally with:  streamlit run app.py
 It reuses the REAL server.py and client.py code (same AES-256-GCM protocol over TCP sockets).
-Not for Streamlit Cloud: it needs to open a TCP port on your own computer.
+The server runs in a background thread of this app and the "clients" connect to it over
+127.0.0.1:5050, so everything stays inside one machine/container. That is why it also works when
+deployed on Streamlit Community Cloud (no outside network access is needed).
 """
 import socket, threading, time
 import pandas as pd
@@ -116,4 +118,3 @@ if ss.history:
     st.dataframe(pd.DataFrame(ss.history[::-1]), hide_index=True)
 else:
     st.write("Send a message to see the plaintext, the ciphertext on the wire and the decrypted reply.")
-  
