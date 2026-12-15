@@ -1,3 +1,2 @@
 cryptography
-streamlit
-pandas
+streamlit>=1.37
